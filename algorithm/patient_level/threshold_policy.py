@@ -2,7 +2,22 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+from fractions import Fraction
+from typing import Sequence
+
 import numpy as np
+
+from algorithm.detector.detection_output import CLASS_NAMES
+
+
+def validate_class_thresholds(values: Sequence[float]) -> tuple[float, ...]:
+    if len(values) != len(CLASS_NAMES):
+        raise ValueError("exactly four class thresholds are required")
+    values = tuple(float(value) for value in values)
+    if any(not np.isfinite(value) or not 0 <= value <= 1 for value in values):
+        raise ValueError("class thresholds must be finite and in [0, 1]")
+    return values
 
 
 def binary_stats(targets: np.ndarray, predictions: np.ndarray) -> dict[str, float | int]:
@@ -27,11 +42,17 @@ def select_thresholds(targets: np.ndarray, scores: np.ndarray, grid=None) -> lis
     scores = np.asarray(scores, dtype=float)
     if targets.shape != scores.shape or targets.ndim != 2:
         raise ValueError("targets and scores must be equally shaped matrices")
-    grid = np.asarray(grid if grid is not None else np.arange(5, 96) / 100.0)
+    grid = [float(threshold) for threshold in (grid if grid is not None else np.arange(5, 96) / 100.0)]
     selected = []
     for column in range(targets.shape[1]):
-        candidates = [(binary_stats(targets[:, column], scores[:, column] >= threshold)["f1"],
-                      -abs(float(threshold) - 0.5), float(threshold)) for threshold in grid]
+        candidates = []
+        for threshold in grid:
+            stats = binary_stats(targets[:, column], scores[:, column] >= threshold)
+            numerator = 2 * stats["tp"]
+            denominator = numerator + stats["fp"] + stats["fn"]
+            f1 = Fraction(numerator, denominator or 1)
+            distance = abs(Decimal(str(threshold)) - Decimal("0.50"))
+            candidates.append((f1, -distance, threshold))
         selected.append(max(candidates)[2])
     return selected
 

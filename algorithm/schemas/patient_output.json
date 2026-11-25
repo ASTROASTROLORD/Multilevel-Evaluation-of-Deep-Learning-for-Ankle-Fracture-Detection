@@ -92,6 +92,40 @@
         "distal_tibial_fracture"
       ]
     },
+    "fixed_threshold_localization": {
+      "type": "object",
+      "required": [
+        "iou_threshold", "class_thresholds", "patients", "images",
+        "reference_positive_patients", "recognized_positive_patients",
+        "localized_positive_patients", "recognized_without_localization",
+        "patient_confusion", "recognition_sensitivity", "localization_sensitivity",
+        "recognition_minus_localization", "reference_lesions", "detected_lesions",
+        "lesion_sensitivity", "false_positive_boxes", "false_positives_per_radiograph"
+      ],
+      "properties": {
+        "iou_threshold": { "type": "number", "minimum": 0, "maximum": 1 },
+        "class_thresholds": { "$ref": "#/$defs/site_scores" },
+        "patients": { "type": "integer", "minimum": 1 },
+        "images": { "type": "integer", "minimum": 1 },
+        "reference_positive_patients": { "$ref": "#/$defs/count" },
+        "recognized_positive_patients": { "$ref": "#/$defs/count" },
+        "localized_positive_patients": { "$ref": "#/$defs/count" },
+        "recognized_without_localization": { "$ref": "#/$defs/count" },
+        "patient_confusion": {
+          "type": "object",
+          "required": ["tp", "fn", "tn", "fp"],
+          "additionalProperties": { "$ref": "#/$defs/count" }
+        },
+        "recognition_sensitivity": { "$ref": "#/$defs/proportion" },
+        "localization_sensitivity": { "$ref": "#/$defs/proportion" },
+        "recognition_minus_localization": { "$ref": "#/$defs/proportion" },
+        "reference_lesions": { "$ref": "#/$defs/count" },
+        "detected_lesions": { "$ref": "#/$defs/count" },
+        "lesion_sensitivity": { "$ref": "#/$defs/proportion" },
+        "false_positive_boxes": { "$ref": "#/$defs/count" },
+        "false_positives_per_radiograph": { "type": "number", "minimum": 0 }
+      }
+    },
     "five_lesion_analysis": {
       "type": "object",
       "required": [
@@ -286,6 +320,8 @@
     }
   },
   "$defs": {
+    "count": { "type": "integer", "minimum": 0 },
+    "proportion": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
     "class": {
       "enum": [
         "lateral_malleolus_fracture",

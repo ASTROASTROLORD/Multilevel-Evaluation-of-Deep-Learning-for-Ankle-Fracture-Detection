@@ -1,0 +1,35 @@
+{
+  "images": [
+    {
+      "image_id": "conventional-1",
+      "patient_id": "patient-a",
+      "scene": "conventional",
+      "detections": [{"label": 0, "score": 0.95, "box": [0, 0, 10, 10]}],
+      "ground_truth": [{"gt_id": 1, "label": 0, "box": [0, 0, 10, 10]}]
+    },
+    {
+      "image_id": "conventional-2",
+      "patient_id": "patient-b",
+      "scene": "conventional",
+      "detections": [],
+      "ground_truth": []
+    },
+    {
+      "image_id": "pediatric-1",
+      "patient_id": "patient-a",
+      "scene": "pediatric",
+      "detections": [
+        {"label": 1, "score": 0.92, "box": [0, 0, 10, 10]},
+        {"label": 0, "score": 0.60, "box": [0, 0, 10, 10]}
+      ],
+      "ground_truth": [{"gt_id": 1, "label": 0, "box": [0, 0, 10, 10]}]
+    },
+    {
+      "image_id": "pediatric-2",
+      "patient_id": "patient-c",
+      "scene": "pediatric",
+      "detections": [],
+      "ground_truth": []
+    }
+  ]
+}

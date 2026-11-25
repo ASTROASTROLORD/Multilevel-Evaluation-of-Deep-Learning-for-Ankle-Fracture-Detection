@@ -9,6 +9,7 @@ from typing import Iterable, Sequence
 import numpy as np
 
 from algorithm.detector.detection_output import CLASS_NAMES, Detection, parse_detections
+from algorithm.patient_level.threshold_policy import validate_class_thresholds
 from .category_specific_froc import box_iou
 
 
@@ -32,15 +33,6 @@ def _label(value) -> int:
     return int(value)
 
 
-def _thresholds(values: Sequence[float]) -> tuple[float, ...]:
-    if len(values) != len(CLASS_NAMES):
-        raise ValueError("exactly four class thresholds are required")
-    values = tuple(float(value) for value in values)
-    if any(not np.isfinite(value) or not 0 <= value <= 1 for value in values):
-        raise ValueError("class thresholds must be finite and in [0, 1]")
-    return values
-
-
 def decompose_image(
     image_id: str,
     predictions: Iterable[Detection],
@@ -59,7 +51,7 @@ def decompose_image(
         raise ValueError("image_id must be a non-empty string")
     if not np.isfinite(localization_iou) or not 0 <= localization_iou <= 1:
         raise ValueError("localization IoU must be between 0 and 1")
-    thresholds = _thresholds(thresholds)
+    thresholds = validate_class_thresholds(thresholds)
     predictions = list(predictions)
     if any(prediction.image_id != image_id for prediction in predictions):
         raise ValueError("all predictions must belong to this image")
@@ -157,7 +149,7 @@ def analyze_lesion_states(
     images: Iterable[dict], thresholds: Sequence[float] = FROZEN_CLASS_THRESHOLDS,
 ) -> dict:
     """Analyze JSON-compatible per-image records; never match across images."""
-    thresholds = _thresholds(thresholds)
+    thresholds = validate_class_thresholds(thresholds)
     rows = []
     seen = set()
     scenes = set()
@@ -241,7 +233,7 @@ def summarize_diagnosis(payload: dict, thresholds: Sequence[float] = FROZEN_CLAS
     supplied, add the original site summary to that same result. A patient-only
     input preserves the existing patient output and its lesion_state field.
     """
-    thresholds = _thresholds(thresholds)
+    thresholds = validate_class_thresholds(thresholds)
     score_map = payload.get("class_scores")
     if score_map is None and "layers" in payload:
         values = payload["layers"]["layer_1_patient_fracture_recognition"]["scores"]

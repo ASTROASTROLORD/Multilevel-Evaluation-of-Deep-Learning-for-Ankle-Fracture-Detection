@@ -42,19 +42,21 @@ def main() -> int:
         Detection(str(item["image_id"]), item["label"], float(item["score"]), tuple(item["box"]))
         for item in detection_items
     ]
+    ground_truth = payload.get("ground_truth_by_class")
+    if ground_truth is not None:
+        ground_truth = {int(label): value for label, value in ground_truth.items()}
     targets = payload.get("target_labels_by_image")
     if targets is None:
         targets = {image_id: sorted({item["label"] for item in references})
                    for image_id, references in (ground_truth_by_image or {}).items()}
+        if ground_truth is not None and ground_truth_by_image is None and len(image_ids) == 1:
+            targets = {image_ids[0]: [label for label, references in ground_truth.items() if references]}
     record = aggregate_patient(
         payload["patient_id"],
         image_ids,
         targets,
         detections,
     )
-    ground_truth = payload.get("ground_truth_by_class")
-    if ground_truth is not None:
-        ground_truth = {int(label): value for label, value in ground_truth.items()}
     result = run_four_layer_diagnosis(record, args.threshold, ground_truth,
                                       ground_truth_by_image)
     args.output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")

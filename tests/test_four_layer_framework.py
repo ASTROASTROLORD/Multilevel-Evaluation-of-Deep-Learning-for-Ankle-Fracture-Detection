@@ -1,8 +1,13 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from algorithm.detector.detection_output import Detection
 from algorithm.patient_level.patient_aggregation import aggregate_patient
 from algorithm.patient_level.pipeline import run_four_layer_diagnosis
+from interface.infer_patient import main
 
 
 class FourLayerTests(unittest.TestCase):
@@ -15,6 +20,24 @@ class FourLayerTests(unittest.TestCase):
         self.assertIn("layer_4_fixed_threshold_detection", result)
         self.assertEqual(result["five_lesion_analysis"]["lesions"][0]["outcome"],
                          "correct_frozen_threshold_met")
+
+    def test_legacy_input_infers_the_patient_reference_from_single_image_boxes(self):
+        payload = {
+            "patient_id": "p",
+            "image_ids": ["i"],
+            "ground_truth_by_class": {"0": [{"box": [0, 0, 10, 10]}]},
+            "detections": [{"image_id": "i", "label": 0, "score": 0.9, "box": [0, 0, 10, 10]}],
+        }
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "input.json"
+            output = Path(directory) / "output.json"
+            source.write_text(json.dumps(payload), encoding="utf-8")
+            with patch("sys.argv", ["infer_patient", str(source), str(output), "--threshold",
+                                    "0.63", "0.76", "0.79", "0.68"]):
+                self.assertEqual(main(), 0)
+            result = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(result["layer_1_patient_fracture_recognition"]["per_class"][0]["tp"], 1)
+        self.assertEqual(result["fixed_threshold_localization"]["localized_positive_patients"], 1)
 
     def test_original_class_references_and_image_references_use_same_analysis(self):
         record = aggregate_patient("p", ["i"], {"i": [0]},

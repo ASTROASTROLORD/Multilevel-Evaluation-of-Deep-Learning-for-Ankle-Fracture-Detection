@@ -2,7 +2,10 @@ import math
 import unittest
 
 from algorithm.detector.detection_output import Detection
-from algorithm.patient_level.layer_2_lesion_localization import evaluate_lesion_detection
+from algorithm.patient_level.layer_2_lesion_localization import (
+    evaluate_fixed_threshold_localization,
+    evaluate_lesion_detection,
+)
 from algorithm.diagnostic_analysis.category_specific_froc import (
     fp_at_sensitivity,
     match_detections,
@@ -12,6 +15,27 @@ from algorithm.diagnostic_analysis.category_specific_froc import (
 
 
 class FrocTests(unittest.TestCase):
+    def test_fixed_threshold_comparison_uses_the_same_reference_positive_patients(self):
+        box = [0, 0, 10, 10]
+        reference = {"label": 0, "box": box}
+        images = [
+            {"patient_id": "p1", "image_id": "a", "ground_truth": [reference],
+             "detections": [{"label": 0, "score": 0.62, "box": box}]},
+            {"patient_id": "p1", "image_id": "b", "ground_truth": [],
+             "detections": [{"label": 0, "score": 0.80, "box": box}]},
+            {"patient_id": "p2", "image_id": "c", "ground_truth": [reference],
+             "detections": [{"label": 1, "score": 0.90, "box": box},
+                            {"label": 0, "score": 0.63, "box": box}]},
+            {"patient_id": "p3", "image_id": "d", "ground_truth": [], "detections": []},
+        ]
+        result = evaluate_fixed_threshold_localization(images, [0.63, 0.76, 0.79, 0.68])
+        self.assertEqual(result["patient_confusion"], {"tp": 2, "fn": 0, "tn": 1, "fp": 0})
+        self.assertEqual(result["localized_positive_patients"], 1)
+        self.assertEqual(result["recognized_without_localization"], 1)
+        self.assertEqual(result["recognition_minus_localization"], 0.5)
+        self.assertEqual(result["lesion_sensitivity"], 0.5)
+        self.assertEqual(result["false_positives_per_radiograph"], 0.5)
+
     def test_level_two_pools_negative_images_and_groups_classes(self):
         images = [
             {"image_id": "positive", "ground_truth": [{"label": 0, "box": [0, 0, 10, 10]}],

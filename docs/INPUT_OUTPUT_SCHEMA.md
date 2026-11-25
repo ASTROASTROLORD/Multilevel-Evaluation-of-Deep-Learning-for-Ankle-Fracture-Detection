@@ -1,41 +1,19 @@
-# Input and output schema
+# Input and output
 
-All boxes use image-space `[x1, y1, x2, y2]` coordinates. Labels are integer
-indices 0–3; confidence scores lie in [0, 1].
+Coordinates are `[x1, y1, x2, y2]` in the original image. Site labels are integers 0–3 in detector class order. Confidence scores range from 0 to 1.
 
-## Unified five-state interface
+## Patient analysis
 
-`interface.summarize_patient_diagnosis` accepts existing patient output with
-four `class_scores`, or an `images` array with explicit reference annotations.
-Each image has a unique `image_id`, optional `scene`, `detections` and
-`ground_truth`. Reference items contain `gt_id`, `label` and `box`; detections
-contain `label`, `score` and `box`. Reference IDs are unique within an image.
+See [the complete synthetic input](../examples/patient_input.json). Provide a `patient_id` and an `images` array. Each image has a unique `image_id`, detection records with `label`, `score`, and `box`, and reference records with `gt_id`, `label`, and `box`. Use an empty `ground_truth` array for a negative image. For analysis with reference annotations, declare references for every image.
 
-For patient input, the output preserves existing fields and includes
-`patient_site_summary` and the original `lesion_state` reporting field.
-For annotated images, it provides `method`, `summary` and `lesions`; optional
-explicit patient scores add `patient_site_summary` to that result.
-Proportions use all reference lesions as denominator. Empty reference sets
-have zero counts and JSON `null` proportions.
+The main results are `class_scores`, `class_predictions`, `fixed_threshold_localization`, `layer_2_lesion_localization` (same-class detection and FROC), `layer_3_post_localization_typing`, and `five_lesion_analysis` (post-matching outcomes). Without reference annotations, the interface supplies site scores and decisions. Patient and lesion sensitivities with zero reference denominators are JSON `null` in the fixed-threshold summary.
 
-Contracts: `five_lesion_states_input.json`, `five_lesion_states_output.json`
-and the unit-specific definitions in `five_lesion_states.yaml`.
+## Cohort analysis
 
-## Patient inference interface
+Run `python -m interface.evaluate_cohort input.json output.json --reference-scene conventional`. Start from the [synthetic cohort input](../examples/cohort_input.json). Supply a flat `images` array and give each radiograph a unique `image_id`, a `scene`, and a `patient_id`. Use the same patient ID across the patient's radiographs and scenarios. Keep negative radiographs in the input with empty reference arrays, and use a unique `gt_id` for each reference box within a radiograph.
 
-`interface.infer_patient` requires `patient_id` and accepts either an `images`
-array grouping detections by image, or the original `image_ids` array plus flat
-`detections` with image identifiers. Supply references inside each image or
-use `ground_truth_by_image`. Every image must declare its references, including
-an empty array for a negative image. The original `ground_truth_by_class`
-format applies to one image only. If no explicit patient targets are supplied,
-image-grouped reference labels determine those targets.
+The aggregate JSON contains one result per scenario, with fixed-threshold recognition and localization, same-class FROC at IoU 0.50 and 0.25, conditional fracture-site classification, and five lesion outcomes. The optional `--reference-scene` adds jointly resampled FROC contrasts. Proportions and their differences are decimals, and undefined metrics are JSON `null`. An empty FROC operating point has a null score cutpoint and zero retained boxes.
 
-Output includes `class_scores`, `class_predictions`, `layers`, the four layer
-fields, `patient_site_summary` and `lesion_state`. With image-grouped reference
-annotations it additionally includes `five_lesion_analysis`, using the same
-matched rows as layers 3–4. Level 2 independently reports same-class detection
-and FROC over the supplied patient images. Only annotated inputs enable lesion analysis.
+The study intervals were verified with Python 3.10 and NumPy 1.26.4 using the default seed of 20261124 and 2,000 draws. The seed for each scenario depends on its order of first appearance in the input. The study order was conventional, pediatric, postoperative, then difficult. Pass each set of frozen predictions separately when checkpoints or analysis populations differ. See [patient-cluster confidence intervals](FOUR_LAYER_DIAGNOSTIC_FRAMEWORK.md#patient-cluster-confidence-intervals).
 
-Contracts: `patient_input.json` and `patient_output.json`. Complete synthetic
-examples are under `examples/`. Schemas are installed as package resources.
+Machine-readable contracts are in [algorithm/schemas](../algorithm/schemas).

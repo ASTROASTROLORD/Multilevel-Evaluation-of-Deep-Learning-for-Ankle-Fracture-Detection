@@ -1,9 +1,8 @@
 cff-version: 1.2.0
-title: "Multicenter Evaluation of Patient-Level Recognition and Lesion-Level Detection of Ankle Fractures across Clinical Scenarios"
+title: "Multicenter, Multilevel Evaluation of Deep Learning for Ankle Fracture Detection across Clinical Scenarios"
 message: Please cite the associated article when using this software.
 type: software
 authors:
   - name: Ankle Fracture Algorithm Contributors
-year: 2026
 license: MIT
-repository-code: https://github.com/ASTROASTROLORD/Detection-of-Ankle-Fractures-across-Clinical-Distribution-Shifts
+repository-code: https://github.com/ASTROASTROLORD/Multilevel-Evaluation-of-Deep-Learning-for-Ankle-Fracture-Detection

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ankle-fracture-algorithm"
 version = "0.2.0"
-description = "Multicenter Evaluation of Patient-Level Recognition and Lesion-Level Detection of Ankle Fractures across Clinical Scenarios"
+description = "Multilevel evaluation of ankle fracture detection across clinical scenarios"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24"]
 

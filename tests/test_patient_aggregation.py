@@ -14,6 +14,11 @@ class PatientAggregationTests(unittest.TestCase):
         self.assertEqual(select_thresholds([[0], [1]], [[0.1], [0.9]],
                                            grid=[0.25, 0.75]), [0.75])
 
+    def test_default_grid_chooses_higher_threshold_when_both_are_equally_close(self):
+        targets = [[1], [1], [0], [0]]
+        scores = [[0.60], [0.45], [0.54], [0.54]]
+        self.assertEqual(select_thresholds(targets, scores), [0.55])
+
     def test_union_targets_and_maximum_patient_score(self):
         record = aggregate_patient(
             "p1",
